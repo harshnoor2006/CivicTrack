@@ -1,7 +1,12 @@
 # The Docker build runs the Maven build from scratch, so it doesn't need
 # local build output, dependencies, or IDE files
 target/
+data/
+uploads/
+.env
 node_modules/
+src/main/frontend/generated/
+vite.generated.ts
 .git
 .idea/
 .vscode/

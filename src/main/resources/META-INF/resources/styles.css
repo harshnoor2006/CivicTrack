@@ -1,1 +1,130 @@
-/* Add your styles here */
+/* CivicTrack custom styles */
+:root { color-scheme: light dark; }
+
+.brand { font-size: 1.4rem; margin: 0.75rem 1rem; font-weight: 700; color: #1d4ed8; }
+.user-info { margin-left: auto; font-size: 0.9rem; opacity: 0.85; }
+.nav-notif-btn { margin-left: 0.5rem; }
+.nav-notif-unread { font-weight: 600; }
+
+/* Dashboard cards */
+.stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 1rem; width: 100%; }
+.stat-card { display: flex; flex-direction: column; padding: 1rem 1.25rem; border-radius: 12px;
+  background: #fff; border: 1px solid #e5e7eb; border-left: 6px solid #94a3b8; box-shadow: 0 1px 2px rgba(0,0,0,.05); }
+.stat-value { font-size: 2rem; font-weight: 700; line-height: 1.1; color: #111827; }
+.stat-label { font-size: 0.85rem; color: #6b7280; }
+.stat-total { border-left-color: #1d4ed8; }
+.stat-reported { border-left-color: #f59e0b; }
+.stat-review { border-left-color: #8b5cf6; }
+.stat-progress { border-left-color: #0ea5e9; }
+.stat-resolved { border-left-color: #16a34a; }
+.stat-reopened { border-left-color: #ea580c; }
+.stat-overdue { border-left-color: #dc2626; }
+.stat-category { border-left-color: #6366f1; }
+
+/* Status & role badges */
+.status-badge { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 0.78rem;
+  font-weight: 600; white-space: nowrap; background: #e5e7eb; color: #374151; }
+.status-reported { background: #fef3c7; color: #92400e; }
+.status-under-review { background: #ede9fe; color: #5b21b6; }
+.status-assigned { background: #dbeafe; color: #1e40af; }
+.status-in-progress { background: #cffafe; color: #155e75; }
+.status-resolved { background: #dcfce7; color: #166534; }
+.status-closed { background: #e5e7eb; color: #374151; }
+.status-reopened { background: #ffedd5; color: #9a3412; }
+.status-rejected { background: #fee2e2; color: #991b1b; }
+.role-admin { background: #ede9fe; color: #5b21b6; }
+.role-officer { background: #dbeafe; color: #1e40af; }
+.role-citizen { background: #f3f4f6; color: #374151; }
+.user-active { background: #dcfce7; color: #166534; }
+.user-disabled { background: #fee2e2; color: #991b1b; }
+.priority-low { background: #f3f4f6; color: #374151; }
+.priority-medium { background: #dbeafe; color: #1e40af; }
+.priority-high { background: #ffedd5; color: #9a3412; }
+.priority-urgent { background: #fee2e2; color: #991b1b; }
+.sla-ok { background: #dcfce7; color: #166534; }
+.sla-soon { background: #fef3c7; color: #92400e; }
+.sla-overdue { background: #fee2e2; color: #991b1b; }
+.sla-done { background: #e5e7eb; color: #374151; }
+
+/* Details dialog & photos */
+.details-body { display: flex; flex-direction: column; gap: 0.35rem; }
+.detail-row { display: flex; gap: 0.75rem; align-items: center; }
+.detail-label { min-width: 130px; color: #6b7280; font-size: 0.9rem; }
+.details-description { white-space: pre-wrap; padding: 0.5rem 0.75rem; background: #f9fafb; border-radius: 8px; }
+.details-photo { max-width: 100%; max-height: 320px; border-radius: 8px; border: 1px solid #e5e7eb; object-fit: contain; background: #f9fafb; }
+.photo-compare-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 0.75rem; }
+.photo-card { display: flex; flex-direction: column; gap: 0.35rem; }
+.photo-card-label { font-size: 0.8rem; font-weight: 600; color: #4b5563; }
+.photo-preview { max-width: 240px; max-height: 180px; border-radius: 8px; border: 1px solid #e5e7eb; object-fit: contain; }
+.timeline { display: flex; flex-direction: column; gap: 0.75rem; border-left: 3px solid #cbd5e1; padding-left: 1rem; }
+.timeline-item { display: flex; flex-direction: column; }
+.timeline-title { font-weight: 600; }
+.timeline-meta { font-size: 0.8rem; color: #6b7280; }
+.timeline-note { margin-top: 2px; white-space: pre-wrap; }
+.comments-list { display: flex; flex-direction: column; gap: 0.5rem; margin-bottom: 0.5rem; }
+.comment-item { display: flex; flex-direction: column; gap: 0.15rem; padding: 0.5rem 0.75rem; border-radius: 8px; background: #f9fafb; border: 1px solid #e5e7eb; }
+.comment-meta { font-size: 0.78rem; color: #6b7280; font-weight: 600; }
+.comment-body { white-space: pre-wrap; }
+
+/* Notifications */
+.notif-unread-title { font-weight: 700; color: #111827; }
+.notif-read-title { font-weight: 500; color: #4b5563; }
+
+/* Error pages */
+.error-card { max-width: 480px; padding: 2rem; border-radius: 12px; border: 1px solid #e5e7eb;
+  background: #fff; box-shadow: 0 2px 8px rgba(0,0,0,.06); text-align: center; }
+
+/* Dark mode overrides */
+@media (prefers-color-scheme: dark) {
+  .brand { color: #60a5fa; }
+
+  .stat-card {
+    background: #1e293b;
+    border-color: #334155;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, .35);
+  }
+  .stat-value { color: #f8fafc; }
+  .stat-label { color: #94a3b8; }
+
+  .status-badge { background: #334155; color: #e2e8f0; }
+  .status-reported { background: #451a03; color: #fcd34d; }
+  .status-under-review { background: #2e1065; color: #c4b5fd; }
+  .status-assigned { background: #172554; color: #93c5fd; }
+  .status-in-progress { background: #083344; color: #67e8f9; }
+  .status-resolved { background: #052e16; color: #86efac; }
+  .status-closed { background: #334155; color: #cbd5e1; }
+  .status-reopened { background: #431407; color: #fdba74; }
+  .status-rejected { background: #450a0a; color: #fca5a5; }
+  .role-admin { background: #2e1065; color: #c4b5fd; }
+  .role-officer { background: #172554; color: #93c5fd; }
+  .role-citizen { background: #334155; color: #e2e8f0; }
+  .user-active { background: #052e16; color: #86efac; }
+  .user-disabled { background: #450a0a; color: #fca5a5; }
+  .priority-low { background: #334155; color: #e2e8f0; }
+  .priority-medium { background: #172554; color: #93c5fd; }
+  .priority-high { background: #431407; color: #fdba74; }
+  .priority-urgent { background: #450a0a; color: #fca5a5; }
+  .sla-ok { background: #052e16; color: #86efac; }
+  .sla-soon { background: #451a03; color: #fcd34d; }
+  .sla-overdue { background: #450a0a; color: #fca5a5; }
+  .sla-done { background: #334155; color: #cbd5e1; }
+
+  .detail-label { color: #94a3b8; }
+  .details-description { background: #0f172a; color: #e2e8f0; border: 1px solid #334155; }
+  .details-photo { border-color: #334155; background: #0f172a; }
+  .photo-card-label { color: #94a3b8; }
+  .photo-preview { border-color: #334155; }
+  .timeline { border-left-color: #475569; }
+  .timeline-meta { color: #94a3b8; }
+  .comment-item { background: #0f172a; border-color: #334155; color: #e2e8f0; }
+  .comment-meta { color: #94a3b8; }
+
+  .notif-unread-title { color: #f8fafc; }
+  .notif-read-title { color: #94a3b8; }
+
+  .error-card {
+    background: #1e293b;
+    border-color: #334155;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, .4);
+  }
+}

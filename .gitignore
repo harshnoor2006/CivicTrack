@@ -8,6 +8,11 @@
 *.iml
 .DS_Store
 
+# Local dev database, uploaded photos, and env overrides
+/data/
+/uploads/
+.env
+
 # The following files are generated/updated by vaadin-maven-plugin
 node_modules/
 src/main/frontend/generated/
