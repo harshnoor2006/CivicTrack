@@ -61,6 +61,24 @@ class UserServiceTest {
     }
 
     @Test
+    void registerAccountSupportsCitizenAndOfficerButRejectsAdminAndInvalidRole() {
+        AppUser officerAcct = service.registerAccount("Arjun Officer", "Arjun@Example.com", "Secret@123", " officer ");
+        assertEquals(UserRoles.OFFICER, officerAcct.getRole());
+        assertEquals("arjun@example.com", officerAcct.getEmail());
+        assertTrue(officerAcct.isEnabled());
+
+        AppUser citizenAcct = service.registerAccount("Riya Citizen", "riya@example.com", "Secret@123", UserRoles.CITIZEN);
+        assertEquals(UserRoles.CITIZEN, citizenAcct.getRole());
+
+        assertThrows(ComplaintServiceException.class,
+                () -> service.registerAccount("Bad", "bad@example.com", "Secret@123", UserRoles.ADMIN));
+        assertThrows(ComplaintServiceException.class,
+                () -> service.registerAccount("Bad", "bad@example.com", "Secret@123", " "));
+        assertThrows(ComplaintServiceException.class,
+                () -> service.registerAccount("Bad", "bad@example.com", "Secret@123", null));
+    }
+
+    @Test
     void passwordPolicyRejectsWeakPasswordsAndChangePasswordRequiresCurrentPassword() {
         // Weak passwords rejected at registration
         assertThrows(ComplaintServiceException.class, () -> service.registerCitizen("Jane", "a@b.com", "alllower@1"));

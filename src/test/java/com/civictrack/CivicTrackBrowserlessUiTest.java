@@ -17,6 +17,7 @@ import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.html.H1;
 import com.vaadin.flow.component.html.H2;
 import com.vaadin.flow.component.html.H3;
+import com.vaadin.flow.component.radiobutton.RadioButtonGroup;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -42,16 +43,15 @@ class CivicTrackBrowserlessUiTest extends SpringBrowserlessTest {
     void anonymousUserCanOpenLoginAndRegister() {
         navigate(LoginView.class);
         assertTrue(find(H1.class).withText("CivicTrack").exists());
-        assertTrue(find(Button.class).withText("Citizen").exists());
-        assertTrue(find(Button.class).withText("Officer").exists());
-        assertTrue(find(Button.class).withText("Admin").exists());
-
-        LoginView prodLogin = new LoginView(false);
-        assertTrue(prodLogin.getChildren().noneMatch(c ->
-                c.getElement().getOuterHTML().contains("demo-login-box")));
 
         navigate(RegisterView.class);
-        assertTrue(find(H2.class).withText("Create a citizen account").exists());
+        assertTrue(find(H2.class).withText("Create an account").exists());
+
+        @SuppressWarnings("unchecked")
+        RadioButtonGroup<String> roleGroup = find(RadioButtonGroup.class).first();
+        assertEquals(UserRoles.CITIZEN, roleGroup.getValue());
+        roleGroup.setValue(UserRoles.OFFICER);
+        assertEquals(UserRoles.OFFICER, roleGroup.getValue());
     }
 
     @Test

@@ -1,5 +1,6 @@
 package com.civictrack.views.shared;
 
+import com.civictrack.domain.UserRoles;
 import com.civictrack.service.ComplaintServiceException;
 import com.civictrack.service.UserService;
 import com.civictrack.service.ValidationUtils;
@@ -13,6 +14,7 @@ import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H2;
 import com.vaadin.flow.component.html.Paragraph;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
+import com.vaadin.flow.component.radiobutton.RadioButtonGroup;
 import com.vaadin.flow.component.textfield.EmailField;
 import com.vaadin.flow.component.textfield.PasswordField;
 import com.vaadin.flow.component.textfield.TextField;
@@ -30,6 +32,17 @@ public class RegisterView extends VerticalLayout {
         setPadding(false);
         setSpacing(false);
         setSizeFull();
+
+        RadioButtonGroup<String> roleField = new RadioButtonGroup<>("Account type");
+        roleField.setItems(UserRoles.CITIZEN, UserRoles.OFFICER);
+        roleField.setItemLabelGenerator(r -> UserRoles.OFFICER.equals(r) ? "Officer" : "Citizen");
+        roleField.setValue(UserRoles.CITIZEN);
+        roleField.setRequiredIndicatorVisible(true);
+        roleField.setHelperText("Citizens report civic issues and track resolution progress.");
+        roleField.addValueChangeListener(e -> roleField.setHelperText(
+                UserRoles.OFFICER.equals(e.getValue())
+                        ? "Field Officers view assigned complaints, post updates, and upload proof photos."
+                        : "Citizens report civic issues and track resolution progress."));
 
         TextField name = new TextField("Full name");
         name.setMaxLength(120);
@@ -51,28 +64,29 @@ public class RegisterView extends VerticalLayout {
         create.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
         create.setWidthFull();
         create.addClickListener(e -> {
-            if (!validate(name, email, password, confirm)) {
+            if (!validate(roleField, name, email, password, confirm)) {
                 return;
             }
             try {
-                userService.registerCitizen(name.getValue(), email.getValue(), password.getValue());
-                ViewHelper.success("Account created. You can sign in now.");
+                userService.registerAccount(name.getValue(), email.getValue(), password.getValue(), roleField.getValue());
+                String roleLabel = UserRoles.OFFICER.equals(roleField.getValue()) ? "Officer" : "Citizen";
+                ViewHelper.success(roleLabel + " account created. You can sign in now.");
                 UI.getCurrent().navigate(LoginView.class);
             } catch (ComplaintServiceException ex) {
                 ViewHelper.error(ex.getMessage());
             }
         });
 
-        FormLayout form = new FormLayout(name, email, password, confirm);
+        FormLayout form = new FormLayout(roleField, name, email, password, confirm);
         form.setResponsiveSteps(new FormLayout.ResponsiveStep("0", 1));
 
-        Paragraph subtitle = new Paragraph("Register to report local civic issues and receive live resolution updates.");
+        Paragraph subtitle = new Paragraph("Sign up as a Citizen to report civic issues, or as an Officer to resolve assigned complaints.");
         subtitle.addClassName("page-subtitle");
 
         Div footer = new Div(new RouterLink("Already have an account? Sign in", LoginView.class));
         footer.addClassName("auth-card-footer");
 
-        Div card = new Div(new H2("Create a citizen account"), subtitle, form, create, footer);
+        Div card = new Div(new H2("Create an account"), subtitle, form, create, footer);
         card.addClassName("auth-card");
 
         add(ViewHelper.authSplitContainer(card));
@@ -84,8 +98,20 @@ public class RegisterView extends VerticalLayout {
         ViewHelper.applySavedTheme(attachEvent.getUI());
     }
 
-    private boolean validate(TextField name, EmailField email, PasswordField password, PasswordField confirm) {
+    private boolean validate(RadioButtonGroup<String> roleField,
+                             TextField name,
+                             EmailField email,
+                             PasswordField password,
+                             PasswordField confirm) {
         boolean ok = true;
+        if (roleField.isEmpty()) {
+            roleField.setInvalid(true);
+            roleField.setErrorMessage("Select Citizen or Officer.");
+            ok = false;
+        } else {
+            roleField.setInvalid(false);
+        }
+
         if (name.isEmpty() || name.getValue().trim().length() > 120) {
             name.setInvalid(true);
             name.setErrorMessage("Enter your full name (max 120 characters).");

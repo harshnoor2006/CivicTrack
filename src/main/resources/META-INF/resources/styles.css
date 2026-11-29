@@ -359,45 +359,11 @@ vaadin-grid::part(overdue-row) {
   font-size: 0.9rem;
   padding-top: 0.35rem;
 }
-.demo-login-box {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  padding: 0.85rem 0.95rem;
-  border-radius: 12px;
-  background: var(--ct-surface-subtle);
-  border: 1px dashed var(--ct-border);
-}
-.demo-login-title {
-  font-size: 0.78rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--ct-text-muted);
-}
-.demo-login-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.5rem;
-}
-.demo-role-btn {
-  width: 100%;
-  justify-content: center;
-  margin: 0;
-}
-.demo-login-hint {
-  font-size: 0.78rem;
-  color: var(--ct-text-muted);
-  line-height: 1.35;
-}
 @media (max-width: 860px) {
   .auth-split { grid-template-columns: 1fr; }
   .auth-hero { padding: 1.75rem 1.5rem; }
   .auth-hero-headline { font-size: 1.5rem; }
   .user-name-label { display: none; }
-}
-@media (max-width: 480px) {
-  .demo-login-grid { grid-template-columns: 1fr; }
 }
 
 /* ---- Status, Priority, SLA & Role Badges ------------------------------------ */

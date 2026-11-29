@@ -16,6 +16,7 @@ import java.util.Set;
 public class UserService {
 
     private static final Set<String> VALID_ROLES = Set.of(UserRoles.CITIZEN, UserRoles.OFFICER, UserRoles.ADMIN);
+    private static final Set<String> SELF_REGISTER_ROLES = Set.of(UserRoles.CITIZEN, UserRoles.OFFICER);
 
     private final UserRepository users;
     private final PasswordEncoder encoder;
@@ -27,10 +28,20 @@ public class UserService {
         this.currentUser = currentUser;
     }
 
-    /** Public self-registration is only ever allowed for citizens. */
+    /** Public self-registration defaulting to a Citizen account. */
     @Transactional
     public AppUser registerCitizen(String fullName, String email, String rawPassword) {
-        return validateAndCreate(fullName, email, rawPassword, UserRoles.CITIZEN);
+        return registerAccount(fullName, email, rawPassword, UserRoles.CITIZEN);
+    }
+
+    /** Public self-registration allowing Citizens and Field Officers (never Admins). */
+    @Transactional
+    public AppUser registerAccount(String fullName, String email, String rawPassword, String role) {
+        String normalized = role == null ? "" : role.trim().toUpperCase(Locale.ROOT);
+        if (!SELF_REGISTER_ROLES.contains(normalized)) {
+            throw new ComplaintServiceException("Select Citizen or Officer as your account type.");
+        }
+        return validateAndCreate(fullName, email, rawPassword, normalized);
     }
 
     /** Administrator-only user creation (typically for onboarding officers or additional admins). */

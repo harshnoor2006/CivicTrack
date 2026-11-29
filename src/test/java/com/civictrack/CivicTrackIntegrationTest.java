@@ -240,6 +240,16 @@ class CivicTrackIntegrationTest {
         assertDemoHttpLogin(mvc, DemoAccountSeeder.DEMO_OFFICER_EMAIL, DemoAccountSeeder.DEMO_OFFICER_PASSWORD);
         assertDemoHttpLogin(mvc, DemoAccountSeeder.DEMO_ADMIN_EMAIL, DemoAccountSeeder.DEMO_ADMIN_PASSWORD);
 
+        AppUser selfCitizen = userService.registerAccount(
+                "Self Registered Citizen", "selfcitizen@civictrack.local", "SelfCit@123", UserRoles.CITIZEN);
+        AppUser selfOfficer = userService.registerAccount(
+                "Self Registered Officer", "selfofficer@civictrack.local", "SelfOff@123", UserRoles.OFFICER);
+        assertEquals(UserRoles.CITIZEN, selfCitizen.getRole());
+        assertEquals(UserRoles.OFFICER, selfOfficer.getRole());
+
+        assertDemoHttpLogin(mvc, "selfcitizen@civictrack.local", "SelfCit@123");
+        assertDemoHttpLogin(mvc, "selfofficer@civictrack.local", "SelfOff@123");
+
         MvcResult badLogin = mvc.perform(post("/login")
                         .param("username", DemoAccountSeeder.DEMO_CITIZEN_EMAIL)
                         .param("password", "WrongPass@123"))
