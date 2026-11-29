@@ -18,6 +18,7 @@ import org.springframework.security.access.AccessDeniedException;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
@@ -252,6 +253,51 @@ class ComplaintServiceTest {
         c.setStatus(ComplaintStatus.CLOSED);
         when(currentUser.requireCurrent()).thenReturn(citizen);
         assertThrows(ComplaintServiceException.class, () -> service.addComment(10L, "After close"));
+    }
+
+    @Test
+    void getOfficerWorkloadsSortsByActiveCountThenName() {
+        asAdmin();
+        AppUser officerB = user(21L, UserRoles.OFFICER, true);
+        officerB.setFullName("Officer Beta");
+        officerB.setEmail("beta@civictrack.local");
+
+        AppUser officerA = user(22L, UserRoles.OFFICER, true);
+        officerA.setFullName("Officer Alpha");
+        officerA.setEmail("alpha@civictrack.local");
+
+        when(users.findByRoleAndEnabledTrue(UserRoles.OFFICER))
+                .thenReturn(List.of(officerA, officerB));
+        Set<ComplaintStatus> active = Set.of(ComplaintStatus.ASSIGNED, ComplaintStatus.IN_PROGRESS);
+        Set<ComplaintStatus> completed = Set.of(ComplaintStatus.RESOLVED, ComplaintStatus.CLOSED);
+        when(complaints.countByAssignedOfficerIdAndStatusIn(22L, active)).thenReturn(1L);
+        when(complaints.countByAssignedOfficerIdAndStatusIn(22L, completed)).thenReturn(4L);
+        when(complaints.countByAssignedOfficerIdAndStatusIn(21L, active)).thenReturn(3L);
+        when(complaints.countByAssignedOfficerIdAndStatusIn(21L, completed)).thenReturn(2L);
+
+        List<OfficerWorkloadDto> result = service.getOfficerWorkloads();
+        assertEquals(2, result.size());
+        assertEquals("Officer Beta", result.get(0).fullName());
+        assertEquals(3L, result.get(0).activeCount());
+        assertEquals(2L, result.get(0).resolvedCount());
+        assertEquals("Officer Alpha", result.get(1).fullName());
+    }
+
+    @Test
+    void exportComplaintsCsvEscapesQuotesAndNeutralizesFormulaPrefixes() {
+        asAdmin();
+        Complaint c = complaint(ComplaintStatus.IN_PROGRESS);
+        c.setTitle("=cmd|'/C calc'!A0 \"urgent\"");
+        c.setCategory(ComplaintCategory.ROADS);
+        c.setPriority(ComplaintPriority.HIGH);
+        c.setLocation("+Sector 4");
+        c.setAssignedOfficer(officer);
+        when(complaints.searchComplaints(null, null, "")).thenReturn(List.of(c));
+
+        String csv = service.exportComplaintsCsv(null, null, null);
+        assertTrue(csv.startsWith("Tracking ID,Title,Category,Priority,Status,SLA Deadline,Overdue,Location,Citizen,Assigned Officer,Submitted At\n"));
+        assertTrue(csv.contains("\"'=cmd|'/C calc'!A0 \"\"urgent\"\"\""));
+        assertTrue(csv.contains("\"'+Sector 4\""));
     }
 
     // ---- helpers

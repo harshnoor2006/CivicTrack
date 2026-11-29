@@ -34,16 +34,37 @@ import java.util.List;
 @RolesAllowed("ROLE_" + UserRoles.OFFICER)
 public class OfficerDashboardView extends VerticalLayout {
 
+    private enum FilterMode { ALL, TO_START, IN_PROGRESS, OVERDUE }
+
     private final ComplaintService service;
     private final PhotoStorageService photoStorage;
     private final Grid<Complaint> grid = new Grid<>(Complaint.class, false);
     private final Div stats = new Div();
+    private final Button allBtn = new Button("All", e -> selectFilter(FilterMode.ALL));
+    private final Button toStartBtn = new Button("To start", e -> selectFilter(FilterMode.TO_START));
+    private final Button inProgressBtn = new Button("In progress", e -> selectFilter(FilterMode.IN_PROGRESS));
+    private final Button overdueBtn = new Button("Overdue", e -> selectFilter(FilterMode.OVERDUE));
+
+    private FilterMode activeFilter = FilterMode.ALL;
+    private List<Complaint> allAssigned = List.of();
 
     public OfficerDashboardView(ComplaintService service, PhotoStorageService photoStorage) {
         this.service = service;
         this.photoStorage = photoStorage;
         setSizeFull();
         stats.addClassName("stat-grid");
+
+        Paragraph subtitle = new Paragraph("Start assigned field work, upload after-repair photos, and watch SLA deadlines.");
+        subtitle.addClassName("welcome-banner-subtitle");
+        Div bannerText = new Div(new H2("My assigned complaints"), subtitle);
+        bannerText.addClassName("welcome-banner-text");
+
+        Button refreshBtn = new Button("Refresh", VaadinIcon.REFRESH.create(), e -> refresh());
+        Div bannerActions = new Div(refreshBtn);
+        bannerActions.addClassName("welcome-actions");
+
+        Div banner = new Div(bannerText, bannerActions);
+        banner.addClassName("welcome-banner");
 
         grid.addColumn(Complaint::getComplaintCode).setHeader("Tracking ID").setAutoWidth(true);
         grid.addColumn(Complaint::getTitle).setHeader("Title").setFlexGrow(2);
@@ -58,13 +79,16 @@ public class OfficerDashboardView extends VerticalLayout {
         grid.setPartNameGenerator(c -> c.isOverdue() ? "overdue-row" : null);
         grid.setEmptyStateComponent(ViewHelper.emptyState(
                 VaadinIcon.CLIPBOARD_CHECK,
-                "No complaints assigned yet",
-                "When an administrator assigns a civic issue to you, it will appear here."));
+                "No matching complaints",
+                "Try another filter pill or check back when an administrator assigns a civic issue."));
         grid.setSizeFull();
 
-        Div card = new Div(grid);
+        Div filterPills = new Div(allBtn, toStartBtn, inProgressBtn, overdueBtn);
+        filterPills.addClassName("filter-pills");
+
+        Div card = new Div(filterPills, grid);
         card.addClassNames("section-card", "grid-card");
-        add(new H2("My assigned complaints"), stats, card);
+        add(banner, stats, card);
         refresh();
     }
 
@@ -87,21 +111,56 @@ public class OfficerDashboardView extends VerticalLayout {
         return row;
     }
 
+    private void selectFilter(FilterMode mode) {
+        this.activeFilter = mode;
+        applyFilter();
+    }
+
     private void refresh() {
         try {
-            List<Complaint> mine = service.getAssignedComplaints();
-            grid.setItems(mine);
-            long overdue = mine.stream().filter(Complaint::isOverdue).count();
+            allAssigned = service.getAssignedComplaints();
+            long toStart = count(allAssigned, ComplaintStatus.ASSIGNED);
+            long inProgress = count(allAssigned, ComplaintStatus.IN_PROGRESS);
+            long resolved = count(allAssigned, ComplaintStatus.RESOLVED);
+            long overdue = allAssigned.stream().filter(Complaint::isOverdue).count();
+
+            allBtn.setText("All (" + allAssigned.size() + ")");
+            toStartBtn.setText("To start (" + toStart + ")");
+            inProgressBtn.setText("In progress (" + inProgress + ")");
+            overdueBtn.setText("Overdue (" + overdue + ")");
+
             stats.removeAll();
             stats.add(
-                    ViewHelper.statCard("Assigned to me", mine.size(), "stat-total", VaadinIcon.TASKS),
-                    ViewHelper.statCard("To start", count(mine, ComplaintStatus.ASSIGNED), "stat-reported", VaadinIcon.CLOCK),
-                    ViewHelper.statCard("In progress", count(mine, ComplaintStatus.IN_PROGRESS), "stat-progress", VaadinIcon.TOOLS),
-                    ViewHelper.statCard("Resolved", count(mine, ComplaintStatus.RESOLVED), "stat-resolved", VaadinIcon.CHECK_CIRCLE),
+                    ViewHelper.statCard("Assigned to me", allAssigned.size(), "stat-total", VaadinIcon.TASKS),
+                    ViewHelper.statCard("To start", toStart, "stat-reported", VaadinIcon.CLOCK),
+                    ViewHelper.statCard("In progress", inProgress, "stat-progress", VaadinIcon.TOOLS),
+                    ViewHelper.statCard("Resolved", resolved, "stat-resolved", VaadinIcon.CHECK_CIRCLE),
                     ViewHelper.statCard("Overdue SLA", overdue, "stat-overdue", VaadinIcon.WARNING));
+            applyFilter();
         } catch (AccessDeniedException ex) {
             ViewHelper.error(ex.getMessage());
         }
+    }
+
+    private void applyFilter() {
+        setPillActive(allBtn, activeFilter == FilterMode.ALL);
+        setPillActive(toStartBtn, activeFilter == FilterMode.TO_START);
+        setPillActive(inProgressBtn, activeFilter == FilterMode.IN_PROGRESS);
+        setPillActive(overdueBtn, activeFilter == FilterMode.OVERDUE);
+
+        List<Complaint> filtered = switch (activeFilter) {
+            case TO_START -> allAssigned.stream().filter(c -> c.getStatus() == ComplaintStatus.ASSIGNED).toList();
+            case IN_PROGRESS -> allAssigned.stream().filter(c -> c.getStatus() == ComplaintStatus.IN_PROGRESS).toList();
+            case OVERDUE -> allAssigned.stream().filter(Complaint::isOverdue).toList();
+            case ALL -> allAssigned;
+        };
+        grid.setItems(filtered);
+    }
+
+    private void setPillActive(Button btn, boolean active) {
+        btn.removeThemeVariants(ButtonVariant.LUMO_PRIMARY, ButtonVariant.LUMO_TERTIARY);
+        btn.addThemeVariants(ButtonVariant.LUMO_SMALL,
+                active ? ButtonVariant.LUMO_PRIMARY : ButtonVariant.LUMO_TERTIARY);
     }
 
     private long count(List<Complaint> list, ComplaintStatus status) {

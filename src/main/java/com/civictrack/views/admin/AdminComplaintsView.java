@@ -18,6 +18,7 @@ import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.confirmdialog.ConfirmDialog;
 import com.vaadin.flow.component.dialog.Dialog;
 import com.vaadin.flow.component.grid.Grid;
+import com.vaadin.flow.component.html.Anchor;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H2;
 import com.vaadin.flow.component.icon.VaadinIcon;
@@ -71,8 +72,15 @@ public class AdminComplaintsView extends VerticalLayout {
         priorityFilter.addValueChangeListener(e -> refresh());
 
         Button refreshBtn = new Button("Refresh", VaadinIcon.REFRESH.create(), e -> refresh());
+        Anchor exportAnchor = ViewHelper.csvExportAnchor(
+                "Export CSV",
+                "civictrack-complaints.csv",
+                () -> service.exportComplaintsCsv(
+                        search.getValue(),
+                        statusFilter.getValue(),
+                        priorityFilter.getValue()));
 
-        HorizontalLayout toolbar = new HorizontalLayout(search, statusFilter, priorityFilter, refreshBtn);
+        HorizontalLayout toolbar = new HorizontalLayout(search, statusFilter, priorityFilter, refreshBtn, exportAnchor);
         toolbar.setPadding(false);
         toolbar.addClassName("toolbar-row");
 

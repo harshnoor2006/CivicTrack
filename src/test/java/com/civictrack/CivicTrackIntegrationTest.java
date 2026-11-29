@@ -204,6 +204,21 @@ class CivicTrackIntegrationTest {
         photoStorage.deleteQuietly(afterPhoto);
     }
 
+    @Test
+    void demoSampleComplaintsWorkloadAndCsvExportWork() {
+        loginAs("admin@civictrack.local", UserRoles.ADMIN);
+        assertTrue(complaintRepository.count() >= 9);
+
+        List<OfficerWorkloadDto> workloads = complaintService.getOfficerWorkloads();
+        assertTrue(workloads.size() >= 2);
+
+        String csv = complaintService.exportComplaintsCsv(null, null, null);
+        assertTrue(csv.startsWith("Tracking ID,Title,"));
+        assertTrue(csv.contains("CT-DM1001"));
+
+        SecurityContextHolder.clearContext();
+    }
+
     private void loginAs(String email, String role) {
         var auth = new UsernamePasswordAuthenticationToken(
                 email, "N/A", List.of(new SimpleGrantedAuthority("ROLE_" + role)));

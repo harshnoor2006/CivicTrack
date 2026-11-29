@@ -13,8 +13,10 @@ import com.civictrack.views.shared.NotificationsView;
 import com.civictrack.views.shared.RegisterView;
 import com.civictrack.views.shared.RouteNotFoundErrorView;
 import com.vaadin.browserless.SpringBrowserlessTest;
+import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.html.H1;
 import com.vaadin.flow.component.html.H2;
+import com.vaadin.flow.component.html.H3;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -51,6 +53,7 @@ class CivicTrackBrowserlessUiTest extends SpringBrowserlessTest {
 
         navigate(MyComplaintsView.class);
         assertTrue(find(H2.class).withText("My complaints").exists());
+        assertTrue(find(Button.class).withText("Report new issue").exists());
 
         navigate(SubmitComplaintView.class);
         assertTrue(find(H2.class).withText("Report a civic issue").exists());
@@ -68,6 +71,8 @@ class CivicTrackBrowserlessUiTest extends SpringBrowserlessTest {
 
         navigate(AdminDashboardView.class);
         assertTrue(find(H2.class).withText("Administrator dashboard").exists());
+        assertTrue(find(H3.class).withText("Officer workload").exists());
+        assertTrue(find(Button.class).withText("Review complaints").exists());
 
         navigate(AdminComplaintsView.class);
         assertTrue(find(H2.class).withText("All complaints").exists());
@@ -85,6 +90,7 @@ class CivicTrackBrowserlessUiTest extends SpringBrowserlessTest {
 
         navigate(OfficerDashboardView.class);
         assertTrue(find(H2.class).withText("My assigned complaints").exists());
+        assertTrue(find(Button.class).all().stream().anyMatch(b -> b.getText().startsWith("All (")));
     }
 
     private void loginAndReinit(String email, String role) {

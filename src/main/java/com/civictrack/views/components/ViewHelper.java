@@ -6,6 +6,9 @@ import com.civictrack.domain.ComplaintPriority;
 import com.civictrack.domain.ComplaintStatus;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.UI;
+import com.vaadin.flow.component.button.Button;
+import com.vaadin.flow.component.button.ButtonVariant;
+import com.vaadin.flow.component.html.Anchor;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.Image;
 import com.vaadin.flow.component.html.Span;
@@ -17,8 +20,10 @@ import com.vaadin.flow.server.streams.DownloadHandler;
 import com.vaadin.flow.server.streams.DownloadResponse;
 
 import java.io.ByteArrayInputStream;
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.function.Supplier;
 
 /** Shared UI factory methods: badges, KPI cards, empty states, split auth layout, theme switching, and toasts. */
 public final class ViewHelper {
@@ -240,5 +245,24 @@ public final class ViewHelper {
     public static void error(String message) {
         Notification n = Notification.show(message, 6000, Notification.Position.TOP_END);
         n.addThemeVariants(NotificationVariant.ERROR);
+    }
+
+    /** Builds a download link wrapping a button that generates CSV content on click. */
+    public static Anchor csvExportAnchor(String buttonText, String fileName, Supplier<String> csvSupplier) {
+        DownloadHandler handler = DownloadHandler.fromInputStream(event -> {
+            byte[] bytes = csvSupplier.get().getBytes(StandardCharsets.UTF_8);
+            return new DownloadResponse(
+                    new ByteArrayInputStream(bytes),
+                    fileName,
+                    "text/csv; charset=UTF-8",
+                    bytes.length);
+        });
+        Anchor anchor = new Anchor();
+        anchor.setHref(handler);
+        anchor.getElement().setAttribute("download", true);
+        anchor.addClassName("csv-download-anchor");
+        Button btn = new Button(buttonText, VaadinIcon.DOWNLOAD.create());
+        anchor.add(btn);
+        return anchor;
     }
 }

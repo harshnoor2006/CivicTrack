@@ -269,6 +269,56 @@ public class ComplaintService {
         return c;
     }
 
+    /** Returns active and resolved workload counts for every enabled officer (admin-only). */
+    @Transactional(readOnly = true)
+    public List<OfficerWorkloadDto> getOfficerWorkloads() {
+        currentUser.requireRole(UserRoles.ADMIN);
+        Set<ComplaintStatus> active = Set.of(ComplaintStatus.ASSIGNED, ComplaintStatus.IN_PROGRESS);
+        Set<ComplaintStatus> completed = Set.of(ComplaintStatus.RESOLVED, ComplaintStatus.CLOSED);
+        return getActiveOfficers().stream()
+                .map(o -> new OfficerWorkloadDto(
+                        o.getId(),
+                        o.getFullName(),
+                        o.getEmail(),
+                        complaints.countByAssignedOfficerIdAndStatusIn(o.getId(), active),
+                        complaints.countByAssignedOfficerIdAndStatusIn(o.getId(), completed)))
+                .sorted(Comparator.comparingLong(OfficerWorkloadDto::activeCount).reversed()
+                        .thenComparing(OfficerWorkloadDto::fullName, String.CASE_INSENSITIVE_ORDER))
+                .toList();
+    }
+
+    /** Exports matching complaints as UTF-8 CSV (admin-only). */
+    @Transactional(readOnly = true)
+    public String exportComplaintsCsv(String text, ComplaintStatus status, ComplaintPriority priority) {
+        currentUser.requireRole(UserRoles.ADMIN);
+        List<Complaint> rows = complaints.searchComplaints(status, priority, normalizeQuery(text));
+        StringBuilder sb = new StringBuilder();
+        sb.append("Tracking ID,Title,Category,Priority,Status,SLA Deadline,Overdue,Location,Citizen,Assigned Officer,Submitted At\n");
+        for (Complaint c : rows) {
+            sb.append(csvCell(c.getComplaintCode())).append(',')
+              .append(csvCell(c.getTitle())).append(',')
+              .append(csvCell(c.getCategory().getLabel())).append(',')
+              .append(csvCell(c.getPriority().getLabel())).append(',')
+              .append(csvCell(c.getStatus().getLabel())).append(',')
+              .append(csvCell(c.getDueAt() == null ? "" : c.getDueAt().toString())).append(',')
+              .append(csvCell(c.isOverdue() ? "Yes" : "No")).append(',')
+              .append(csvCell(c.getLocation())).append(',')
+              .append(csvCell(c.getCitizen() == null ? "" : c.getCitizen().getFullName())).append(',')
+              .append(csvCell(c.getAssignedOfficer() == null ? "Unassigned" : c.getAssignedOfficer().getFullName())).append(',')
+              .append(csvCell(c.getCreatedAt() == null ? "" : c.getCreatedAt().toString())).append('\n');
+        }
+        return sb.toString();
+    }
+
+    private String csvCell(String raw) {
+        String s = raw == null ? "" : raw;
+        // Neutralize spreadsheet formula triggers on export
+        if (!s.isEmpty() && (s.charAt(0) == '=' || s.charAt(0) == '+' || s.charAt(0) == '-' || s.charAt(0) == '@')) {
+            s = "'" + s;
+        }
+        return "\"" + s.replace("\"", "\"\"") + "\"";
+    }
+
     private String normalizeQuery(String text) {
         return text == null ? "" : text.trim().toLowerCase(Locale.ROOT);
     }

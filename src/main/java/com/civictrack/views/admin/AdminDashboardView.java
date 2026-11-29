@@ -6,10 +6,13 @@ import com.civictrack.domain.UserRoles;
 import com.civictrack.service.ComplaintService;
 import com.civictrack.service.ComplaintServiceException;
 import com.civictrack.service.DashboardStatsDto;
+import com.civictrack.service.OfficerWorkloadDto;
 import com.civictrack.service.PhotoStorageService;
 import com.civictrack.views.components.ComplaintDetailsDialog;
 import com.civictrack.views.components.ViewHelper;
 import com.civictrack.views.shared.MainLayout;
+import com.vaadin.flow.component.button.Button;
+import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H2;
@@ -24,6 +27,9 @@ import com.vaadin.flow.router.Route;
 import jakarta.annotation.security.RolesAllowed;
 import org.springframework.security.access.AccessDeniedException;
 
+import java.util.List;
+import java.util.Locale;
+
 @Route(value = "admin", layout = MainLayout.class)
 @PageTitle("Dashboard | CivicTrack")
 @RolesAllowed("ROLE_" + UserRoles.ADMIN)
@@ -32,8 +38,26 @@ public class AdminDashboardView extends VerticalLayout {
     public AdminDashboardView(ComplaintService service, PhotoStorageService photoStorage) {
         DashboardStatsDto s = service.getDashboardStats();
 
-        Paragraph subtitle = new Paragraph("System-wide complaint volume, SLA health, and category trends.");
-        subtitle.addClassName("page-subtitle");
+        // ── Welcome banner & quick actions ────────────────────────────────────
+        Paragraph subtitle = new Paragraph("Monitor civic volume, SLA compliance, and officer workload at a glance.");
+        subtitle.addClassName("welcome-banner-subtitle");
+        Div bannerText = new Div(new H2("Administrator dashboard"), subtitle);
+        bannerText.addClassName("welcome-banner-text");
+
+        Button reviewBtn = new Button("Review complaints", VaadinIcon.LIST.create(),
+                e -> getUI().ifPresent(ui -> ui.navigate(AdminComplaintsView.class)));
+        reviewBtn.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
+        Button usersBtn = new Button("Manage users", VaadinIcon.USERS.create(),
+                e -> getUI().ifPresent(ui -> ui.navigate(AdminUsersView.class)));
+        Div actions = new Div(
+                reviewBtn,
+                usersBtn,
+                ViewHelper.csvExportAnchor("Export CSV", "civictrack-complaints.csv",
+                        () -> service.exportComplaintsCsv(null, null, null)));
+        actions.addClassName("welcome-actions");
+
+        Div banner = new Div(bannerText, actions);
+        banner.addClassName("welcome-banner");
 
         // ── Status & SLA summary cards ────────────────────────────────────────
         Div stats = new Div(
@@ -46,8 +70,11 @@ public class AdminDashboardView extends VerticalLayout {
                 ViewHelper.statCard("Overdue SLA", s.overdue(), "stat-overdue", VaadinIcon.WARNING));
         stats.addClassName("stat-grid");
 
-        // ── Status distribution pipeline bar ──────────────────────────────────
-        Div pipelineCard = buildPipelineCard(s);
+        // ── Two-column analytics: Resolution pipeline & Officer workload ──────
+        Div analyticsRow = new Div(
+                buildPipelineCard(s),
+                buildOfficerWorkloadCard(service.getOfficerWorkloads()));
+        analyticsRow.addClassName("dashboard-two-col");
 
         // ── Visual category breakdown with proportional bars ──────────────────
         Div categoryGrid = buildCategoryGrid(s);
@@ -78,10 +105,9 @@ public class AdminDashboardView extends VerticalLayout {
         Div recentCard = new Div(new H3("Recent complaints"), recent);
         recentCard.addClassName("section-card");
 
-        add(new H2("Administrator dashboard"),
-                subtitle,
+        add(banner,
                 stats,
-                pipelineCard,
+                analyticsRow,
                 new H3("Complaints by category"),
                 categoryGrid,
                 recentCard);
@@ -105,8 +131,64 @@ public class AdminDashboardView extends VerticalLayout {
                 legendItem("seg-reopened", "Reopened", s.reopened()));
         legend.addClassName("pipeline-legend");
 
-        Div card = new Div(new H3("Resolution pipeline"), bar, legend);
+        long openBacklog = s.reported() + s.underReview() + s.inProgress() + s.reopened();
+        long resolvedRate = s.total() == 0 ? 0L : Math.round((s.resolved() * 100.0) / s.total());
+        Div insight = new Div(
+                insightItem("Open backlog: ", String.valueOf(openBacklog)),
+                insightItem("Completion rate: ", resolvedRate + "%"),
+                insightItem("SLA overdue: ", String.valueOf(s.overdue())));
+        insight.addClassName("pipeline-insight");
+
+        Div card = new Div(new H3("Resolution pipeline"), bar, legend, insight);
         card.addClassName("section-card");
+        return card;
+    }
+
+    private Span insightItem(String label, String value) {
+        Span strong = new Span(value);
+        strong.getStyle().set("font-weight", "700");
+        return new Span(new Span(label), strong);
+    }
+
+    private Div buildOfficerWorkloadCard(List<OfficerWorkloadDto> workloads) {
+        Div card = new Div(new H3("Officer workload"));
+        card.addClassName("section-card");
+        if (workloads.isEmpty()) {
+            card.add(ViewHelper.emptyState(
+                    VaadinIcon.USERS,
+                    "No field officers yet",
+                    "Create or promote an officer account in Manage users."));
+            return card;
+        }
+        long maxActive = Math.max(1L, workloads.stream().mapToLong(OfficerWorkloadDto::activeCount).max().orElse(1L));
+        Div list = new Div();
+        list.addClassName("workload-list");
+        for (OfficerWorkloadDto w : workloads) {
+            Span avatar = new Span(ViewHelper.initials(w.fullName()));
+            avatar.addClassName("workload-avatar");
+            Span name = new Span(w.fullName());
+            name.addClassName("workload-name");
+            Div person = new Div(avatar, name);
+            person.addClassName("workload-person");
+
+            Span counts = new Span(w.activeCount() + " active · " + w.resolvedCount() + " resolved");
+            counts.addClassName("workload-counts");
+
+            Div top = new Div(person, counts);
+            top.addClassName("workload-row-top");
+
+            Div fill = new Div();
+            fill.addClassName("workload-bar-fill");
+            double pct = w.activeCount() == 0 ? 0.0 : (w.activeCount() * 100.0) / maxActive;
+            fill.getStyle().set("width", String.format(Locale.ROOT, "%.1f%%", pct));
+            Div track = new Div(fill);
+            track.addClassName("workload-bar-track");
+
+            Div row = new Div(top, track);
+            row.addClassName("workload-row");
+            list.add(row);
+        }
+        card.add(list);
         return card;
     }
 

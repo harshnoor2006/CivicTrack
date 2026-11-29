@@ -15,6 +15,7 @@ import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H2;
+import com.vaadin.flow.component.html.Paragraph;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
@@ -23,6 +24,8 @@ import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
 import jakarta.annotation.security.RolesAllowed;
 import org.springframework.security.access.AccessDeniedException;
+
+import java.util.List;
 
 @Route(value = "my-complaints", layout = MainLayout.class)
 @PageTitle("My complaints | CivicTrack")
@@ -33,11 +36,27 @@ public class MyComplaintsView extends VerticalLayout {
     private final PhotoStorageService photoStorage;
     private final Grid<Complaint> grid = new Grid<>(Complaint.class, false);
     private final TextField codeField = new TextField();
+    private final Div stats = new Div();
 
     public MyComplaintsView(ComplaintService service, PhotoStorageService photoStorage) {
         this.service = service;
         this.photoStorage = photoStorage;
         setSizeFull();
+        stats.addClassName("stat-grid");
+
+        Paragraph subtitle = new Paragraph("Submit civic issues, track resolution progress, and review completed repairs.");
+        subtitle.addClassName("welcome-banner-subtitle");
+        Div bannerText = new Div(new H2("My complaints"), subtitle);
+        bannerText.addClassName("welcome-banner-text");
+
+        Button reportBtn = new Button("Report new issue", VaadinIcon.PLUS_CIRCLE.create(),
+                e -> getUI().ifPresent(ui -> ui.navigate(SubmitComplaintView.class)));
+        reportBtn.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
+        Div bannerActions = new Div(reportBtn);
+        bannerActions.addClassName("welcome-actions");
+
+        Div banner = new Div(bannerText, bannerActions);
+        banner.addClassName("welcome-banner");
 
         codeField.setPlaceholder("Tracking code, e.g. CT-1A2B3C4D");
         codeField.setClearButtonVisible(true);
@@ -58,7 +77,7 @@ public class MyComplaintsView extends VerticalLayout {
         grid.setEmptyStateComponent(ViewHelper.emptyState(
                 VaadinIcon.CLIPBOARD_TEXT,
                 "No complaints submitted yet",
-                "Use 'Submit complaint' in the menu to report a civic issue."));
+                "Use 'Report new issue' above or 'Submit complaint' in the menu to report a civic issue."));
         grid.setSizeFull();
 
         HorizontalLayout toolbar = new HorizontalLayout(codeField, track);
@@ -67,7 +86,7 @@ public class MyComplaintsView extends VerticalLayout {
 
         Div card = new Div(toolbar, grid);
         card.addClassNames("section-card", "grid-card");
-        add(new H2("My complaints"), card);
+        add(banner, stats, card);
         refresh();
     }
 
@@ -122,7 +141,21 @@ public class MyComplaintsView extends VerticalLayout {
 
     private void refresh() {
         try {
-            grid.setItems(service.getMyComplaints());
+            List<Complaint> mine = service.getMyComplaints();
+            grid.setItems(mine);
+            long awaitingReview = mine.stream().filter(c -> c.getStatus() == ComplaintStatus.RESOLVED).count();
+            long closed = mine.stream().filter(c -> c.getStatus() == ComplaintStatus.CLOSED).count();
+            long active = mine.stream()
+                    .filter(c -> c.getStatus() != ComplaintStatus.RESOLVED
+                            && c.getStatus() != ComplaintStatus.CLOSED
+                            && c.getStatus() != ComplaintStatus.REJECTED)
+                    .count();
+            stats.removeAll();
+            stats.add(
+                    ViewHelper.statCard("Total submitted", mine.size(), "stat-total", VaadinIcon.CLIPBOARD_TEXT),
+                    ViewHelper.statCard("In progress", active, "stat-progress", VaadinIcon.TOOLS),
+                    ViewHelper.statCard("Awaiting my review", awaitingReview, "stat-reported", VaadinIcon.CLOCK),
+                    ViewHelper.statCard("Closed", closed, "stat-resolved", VaadinIcon.CHECK_CIRCLE));
         } catch (AccessDeniedException ex) {
             ViewHelper.error(ex.getMessage());
         }
