@@ -42,6 +42,13 @@ class CivicTrackBrowserlessUiTest extends SpringBrowserlessTest {
     void anonymousUserCanOpenLoginAndRegister() {
         navigate(LoginView.class);
         assertTrue(find(H1.class).withText("CivicTrack").exists());
+        assertTrue(find(Button.class).withText("Citizen").exists());
+        assertTrue(find(Button.class).withText("Officer").exists());
+        assertTrue(find(Button.class).withText("Admin").exists());
+
+        LoginView prodLogin = new LoginView(false);
+        assertTrue(prodLogin.getChildren().noneMatch(c ->
+                c.getElement().getOuterHTML().contains("demo-login-box")));
 
         navigate(RegisterView.class);
         assertTrue(find(H2.class).withText("Create a citizen account").exists());

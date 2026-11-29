@@ -35,6 +35,13 @@ public class DemoAccountSeeder implements CommandLineRunner {
 
     private static final Logger log = LoggerFactory.getLogger(DemoAccountSeeder.class);
 
+    public static final String DEMO_ADMIN_EMAIL = "admin@civictrack.local";
+    public static final String DEMO_ADMIN_PASSWORD = "Admin@123";
+    public static final String DEMO_OFFICER_EMAIL = "officer1@civictrack.local";
+    public static final String DEMO_OFFICER_PASSWORD = "Officer@123";
+    public static final String DEMO_CITIZEN_EMAIL = "citizen@civictrack.local";
+    public static final String DEMO_CITIZEN_PASSWORD = "Citizen@123";
+
     private final UserRepository users;
     private final UserService userService;
     private final PasswordEncoder encoder;
@@ -62,10 +69,10 @@ public class DemoAccountSeeder implements CommandLineRunner {
     @Override
     @Transactional
     public void run(String... args) {
-        AppUser admin = seedUser("System Administrator", "admin@civictrack.local", "Admin@123", UserRoles.ADMIN);
-        AppUser officer1 = seedUser("Officer Gurpreet Singh", "officer1@civictrack.local", "Officer@123", UserRoles.OFFICER);
-        AppUser officer2 = seedUser("Officer Simran Kaur", "officer2@civictrack.local", "Officer@123", UserRoles.OFFICER);
-        AppUser citizen = seedUser("Demo Citizen", "citizen@civictrack.local", "Citizen@123", UserRoles.CITIZEN);
+        AppUser admin = seedUser("System Administrator", DEMO_ADMIN_EMAIL, DEMO_ADMIN_PASSWORD, UserRoles.ADMIN);
+        AppUser officer1 = seedUser("Officer Gurpreet Singh", DEMO_OFFICER_EMAIL, DEMO_OFFICER_PASSWORD, UserRoles.OFFICER);
+        AppUser officer2 = seedUser("Officer Simran Kaur", "officer2@civictrack.local", DEMO_OFFICER_PASSWORD, UserRoles.OFFICER);
+        AppUser citizen = seedUser("Demo Citizen", DEMO_CITIZEN_EMAIL, DEMO_CITIZEN_PASSWORD, UserRoles.CITIZEN);
 
         if (complaints.count() == 0) {
             seedSampleComplaints(admin, officer1, officer2, citizen);

@@ -4,9 +4,12 @@ import com.civictrack.domain.*;
 import com.civictrack.repository.ComplaintRepository;
 import com.civictrack.repository.NotificationRepository;
 import com.civictrack.repository.UserRepository;
+import com.civictrack.security.DemoAccountSeeder;
 import com.civictrack.service.*;
+import jakarta.servlet.Filter;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.security.access.AccessDeniedException;
@@ -15,10 +18,16 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.context.WebApplicationContext;
 
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
  * Full Spring Boot + Flyway (V1-V5) + Hibernate schema validation + Spring Security + Service workflow tests.
@@ -36,6 +45,8 @@ class CivicTrackIntegrationTest {
     @Autowired ComplaintRepository complaintRepository;
     @Autowired NotificationRepository notificationRepository;
     @Autowired UserDetailsService userDetailsService;
+    @Autowired WebApplicationContext wac;
+    @Autowired @Qualifier("springSecurityFilterChain") Filter springSecurityFilterChain;
 
     @Test
     void demoUsersAreSeededAndEndToEndWorkflowWithReopenCloseNotificationsAndPhotosWorks() {
@@ -217,6 +228,35 @@ class CivicTrackIntegrationTest {
         assertTrue(csv.contains("CT-DM1001"));
 
         SecurityContextHolder.clearContext();
+    }
+
+    @Test
+    void httpFormLoginWorksForDemoCitizenOfficerAndAdmin() throws Exception {
+        MockMvc mvc = MockMvcBuilders.webAppContextSetup(wac)
+                .addFilters(springSecurityFilterChain)
+                .build();
+
+        assertDemoHttpLogin(mvc, DemoAccountSeeder.DEMO_CITIZEN_EMAIL, DemoAccountSeeder.DEMO_CITIZEN_PASSWORD);
+        assertDemoHttpLogin(mvc, DemoAccountSeeder.DEMO_OFFICER_EMAIL, DemoAccountSeeder.DEMO_OFFICER_PASSWORD);
+        assertDemoHttpLogin(mvc, DemoAccountSeeder.DEMO_ADMIN_EMAIL, DemoAccountSeeder.DEMO_ADMIN_PASSWORD);
+
+        MvcResult badLogin = mvc.perform(post("/login")
+                        .param("username", DemoAccountSeeder.DEMO_CITIZEN_EMAIL)
+                        .param("password", "WrongPass@123"))
+                .andExpect(status().is3xxRedirection())
+                .andReturn();
+        assertEquals("/login?error", badLogin.getResponse().getRedirectedUrl());
+    }
+
+    private void assertDemoHttpLogin(MockMvc mvc, String email, String password) throws Exception {
+        // POST /login is handled directly by Spring Security's UsernamePasswordAuthenticationFilter
+        // before DispatcherServlet/VaadinServlet forwarding occurs.
+        MvcResult result = mvc.perform(post("/login")
+                        .param("username", email)
+                        .param("password", password))
+                .andExpect(status().is3xxRedirection())
+                .andReturn();
+        assertEquals("/", result.getResponse().getRedirectedUrl());
     }
 
     private void loginAs(String email, String role) {
