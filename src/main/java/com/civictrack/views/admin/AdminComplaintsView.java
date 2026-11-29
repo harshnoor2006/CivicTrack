@@ -18,6 +18,7 @@ import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.confirmdialog.ConfirmDialog;
 import com.vaadin.flow.component.dialog.Dialog;
 import com.vaadin.flow.component.grid.Grid;
+import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H2;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
@@ -71,10 +72,14 @@ public class AdminComplaintsView extends VerticalLayout {
 
         Button refreshBtn = new Button("Refresh", VaadinIcon.REFRESH.create(), e -> refresh());
 
+        HorizontalLayout toolbar = new HorizontalLayout(search, statusFilter, priorityFilter, refreshBtn);
+        toolbar.setPadding(false);
+        toolbar.addClassName("toolbar-row");
+
         configureGrid();
-        add(new H2("All complaints"),
-                new HorizontalLayout(search, statusFilter, priorityFilter, refreshBtn),
-                grid);
+        Div card = new Div(toolbar, grid);
+        card.addClassNames("section-card", "grid-card");
+        add(new H2("All complaints"), card);
         refresh();
     }
 
@@ -91,7 +96,10 @@ public class AdminComplaintsView extends VerticalLayout {
         grid.addColumn(c -> ViewHelper.dateTime(c.getCreatedAt())).setHeader("Submitted").setAutoWidth(true);
         grid.addComponentColumn(this::actions).setHeader("Actions").setAutoWidth(true).setFlexGrow(0);
         grid.addItemDoubleClickListener(e -> openDetails(e.getItem()));
-        grid.setEmptyStateText("No complaints match your filters.");
+        grid.setPartNameGenerator(c -> c.isOverdue() ? "overdue-row" : null);
+        grid.setEmptyStateComponent(ViewHelper.emptyState(
+                VaadinIcon.SEARCH, "No matching complaints", "Try clearing your search or status/priority filters."));
+        grid.setSizeFull();
         grid.setPageSize(25);
         grid.setItems(
                 query -> {

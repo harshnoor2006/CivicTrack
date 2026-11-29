@@ -148,15 +148,15 @@ flowchart LR
 #### `views/` — Role-Organized Vaadin Flow UI
 | Sub-package | Files & Responsibility |
 |---|---|
-| `views/shared/` | `MainLayout.java` (navbar, drawer navigation by role, live unread badge), `HomeView.java` (`@Route("")` role router), `LoginView.java` (`/login`), `RegisterView.java` (`/register`), `ChangePasswordView.java` (`/change-password`), `NotificationsView.java` (`/notifications`), `AccessDeniedErrorView.java` (`403` handler), `RouteNotFoundErrorView.java` (`404` handler). |
-| `views/citizen/` | `SubmitComplaintView.java` (`/submit` form + `Upload` preview/validation), `MyComplaintsView.java` (`/my-complaints` table, tracking lookup, close/reopen). |
-| `views/officer/` | `OfficerDashboardView.java` (`/officer` KPI cards, assigned grid, start work & resolve dialogs). |
-| `views/admin/` | `AdminDashboardView.java` (`/admin` status cards, category breakdown cards, 5 recent complaints), `AdminComplaintsView.java` (`/admin/complaints` lazy-paged grid, search/status filters, review/reject/assign-with-workload/close/reopen), `AdminUsersView.java` (`/admin/users` lazy-paged grid, role/text filters, user creation modal, enable/disable toggle). |
-| `views/components/` | `ViewHelper.java` (date formatting, status/priority/SLA/role/enabled badges, memory image builder, stat cards, toast helpers), `PhotoUploadField.java` (reusable photo upload + inline preview component), `ComplaintDetailsDialog.java` (modal with Priority/SLA metadata, Before/After evidence photos, status history timeline, and interactive comment thread), `ComplaintWorkflowDialogs.java` (reusable note/reason modal dialog). |
+| `views/shared/` | `MainLayout.java` (navbar with initials avatar pill, theme toggle, live `@Push` unread badge, custom SVG drawer header), `HomeView.java`, `LoginView.java` (split-screen hero `/login`), `RegisterView.java` (split-screen hero `/register`), `ChangePasswordView.java`, `NotificationsView.java`, `AccessDeniedErrorView.java`, `RouteNotFoundErrorView.java`. |
+| `views/citizen/` | `SubmitComplaintView.java` (`/submit` form card + priority selector + `PhotoUploadField`), `MyComplaintsView.java` (`/my-complaints` table card, overdue highlights, tracking lookup, close/reopen). |
+| `views/officer/` | `OfficerDashboardView.java` (`/officer` icon KPI cards, overdue row highlight, start work & resolve-with-proof-photo dialogs). |
+| `views/admin/` | `AdminDashboardView.java` (`/admin` icon KPI cards, resolution pipeline bar, proportional category progress cards, clickable recent complaints), `AdminComplaintsView.java` (`/admin/complaints` lazy-paged grid, search/status/priority filters, workload selector, workflow/priority actions), `AdminUsersView.java` (`/admin/users` lazy-paged grid, role/text filters, create user, enable/disable). |
+| `views/components/` | `BrandLogo.java` (custom SVG shield emblem + wordmark), `ViewHelper.java` (badges, icon KPI cards, empty states, split auth shell, `localStorage` light/dark toggle, toasts), `PhotoUploadField.java` (reusable upload + preview), `ComplaintDetailsDialog.java` (Priority/SLA metadata, Before/After photos, timeline, comment thread), `ComplaintWorkflowDialogs.java` (reusable note/reason modal). |
 
 #### Resources (`src/main/resources/`)
 - `application.properties`, `application-dev.properties`, `application-prod.properties`: Spring Boot, MySQL / local H2 dev DB, JPA, Flyway, SLA scheduler, SMTP email, upload path, and Vaadin configuration.
-- `META-INF/resources/styles.css`: Custom CSS for cards, status/priority/SLA badges, Before/After photo comparison grid, comments, timeline, error cards, and dark mode support (`@media (prefers-color-scheme: dark)`).
+- `META-INF/resources/styles.css`: Modern `light-dark()` CSS design system supporting both OS preference and manual toggle across cards, pipeline bars, category progress bars, overdue grid row highlights, split auth pages, Before/After photos, comments, and badges.
 - `db/migration/V1__create_users_table.sql` through `V6__add_priority_sla_comments_and_resolution_photo.sql`: Flyway DDL scripts.
 
 ---
@@ -335,9 +335,9 @@ CivicTrack uses **defense in depth** across both the Vaadin UI layer and the Spr
 | `/change-password` | `views.shared.ChangePasswordView` | `@PermitAll` | Authenticated password update form enforcing complexity rules. |
 | *(403 / 404)* | `AccessDeniedErrorView` / `RouteNotFoundErrorView` | `@PermitAll` / `@AnonymousAllowed` | Styled error cards with navigation home. |
 
-### Styling & Dark Mode (`styles.css`)
-- Uses `:root { color-scheme: light dark; }` paired with Vaadin Aura theme (`Aura.STYLESHEET`).
-- Defines responsive `.stat-grid` cards, pill `.status-badge` classes for every `ComplaintStatus`, `.role-*` / `.user-*` badges, `.timeline` vertical accent styling, `.details-photo` / `.photo-preview`, and a complete `@media (prefers-color-scheme: dark)` override palette.
+### Styling & Light/Dark Theme (`styles.css`)
+- Uses `:root { color-scheme: light dark; }` paired with `:root[data-theme="light"]` / `:root[data-theme="dark"]` and CSS `light-dark(...)` tokens synced with Vaadin Aura theme (`Aura.STYLESHEET`) and persisted via `localStorage` from the navbar theme toggle.
+- Styles elevated `.section-card` / `.form-card` containers, `.auth-split` hero panels, icon KPI `.stat-card`s, `.pipeline-bar` / `.category-bar-fill` analytics, `vaadin-grid::part(overdue-row)` highlights, `.empty-state` placeholders, Before/After `.photo-compare-grid`, `.comment-item` cards, and pill badges for status, priority, SLA, and roles.
 
 ---
 
@@ -425,7 +425,7 @@ docker compose up -d --build
 
 ### Latest Observed Verification
 - **Command**: Full Maven test suite (`mvnw test`, running all 10 test classes without exclusions or extra environment variables).
-- **Compilation**: 48 main Java source files and 10 test Java source files compiled cleanly (`release 21`).
+- **Compilation**: 49 main Java source files and 10 test Java source files compiled cleanly (`release 21`).
 - **Test Result**: **41 tests run, 0 failures, 0 errors, 0 skipped — `BUILD SUCCESS`**.
 
 ---

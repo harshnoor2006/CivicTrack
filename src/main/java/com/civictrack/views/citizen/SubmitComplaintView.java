@@ -16,7 +16,9 @@ import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.formlayout.FormLayout;
+import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H2;
+import com.vaadin.flow.component.html.Paragraph;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
@@ -44,7 +46,10 @@ public class SubmitComplaintView extends VerticalLayout {
     public SubmitComplaintView(ComplaintService service, PhotoStorageService photoStorage) {
         this.service = service;
         this.photoStorage = photoStorage;
-        setMaxWidth("720px");
+        setMaxWidth("760px");
+
+        Paragraph subtitle = new Paragraph("Provide clear details, priority, and an optional photo so officers can resolve it quickly.");
+        subtitle.addClassName("page-subtitle");
 
         title.setMaxLength(150);
         title.setRequiredIndicatorVisible(true);
@@ -79,7 +84,9 @@ public class SubmitComplaintView extends VerticalLayout {
         Button submit = new Button("Submit complaint", e -> submit());
         submit.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
 
-        add(new H2("Report a civic issue"), form, photoUpload, submit);
+        Div card = new Div(subtitle, form, photoUpload, submit);
+        card.addClassName("form-card");
+        add(new H2("Report a civic issue"), card);
     }
 
     private void submit() {

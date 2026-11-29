@@ -10,6 +10,8 @@ import com.civictrack.views.admin.AdminDashboardView;
 import com.civictrack.views.admin.AdminUsersView;
 import com.civictrack.views.citizen.MyComplaintsView;
 import com.civictrack.views.citizen.SubmitComplaintView;
+import com.civictrack.views.components.BrandLogo;
+import com.civictrack.views.components.ViewHelper;
 import com.civictrack.views.officer.OfficerDashboardView;
 import com.vaadin.flow.component.AttachEvent;
 import com.vaadin.flow.component.DetachEvent;
@@ -18,7 +20,7 @@ import com.vaadin.flow.component.applayout.AppLayout;
 import com.vaadin.flow.component.applayout.DrawerToggle;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
-import com.vaadin.flow.component.html.H1;
+import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.notification.Notification;
@@ -31,7 +33,7 @@ import com.vaadin.flow.spring.security.AuthenticationContext;
 import jakarta.annotation.security.PermitAll;
 import org.springframework.beans.factory.annotation.Autowired;
 
-/** Application shell: header with user info, real-time push notification badge, and role-specific drawer. */
+/** Application shell: header with user avatar pill, theme toggle, live push badge, and role-specific drawer. */
 @PermitAll
 public class MainLayout extends AppLayout implements AfterNavigationObserver {
 
@@ -50,13 +52,20 @@ public class MainLayout extends AppLayout implements AfterNavigationObserver {
         this.broadcaster = broadcaster;
         setPrimarySection(Section.DRAWER);
 
-        H1 brand = new H1("CivicTrack");
-        brand.addClassName("brand");
+        Div brand = BrandLogo.createLockup("Civic Issue Portal", false);
 
         AppUser user = currentUser.findCurrent().orElse(null);
         this.currentUserId = user == null ? null : user.getId();
-        Span who = new Span(user == null ? "" : user.getFullName() + " \u00b7 " + user.getRole());
-        who.addClassName("user-info");
+
+        Div spacer = new Div();
+        spacer.addClassName("navbar-spacer");
+
+        Div userPill = buildUserPill(user);
+
+        Button themeToggle = new Button(VaadinIcon.ADJUST.create(), e -> ViewHelper.toggleTheme(UI.getCurrent()));
+        themeToggle.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
+        themeToggle.getElement().setAttribute("aria-label", "Toggle light or dark theme");
+        themeToggle.getElement().setAttribute("title", "Toggle light / dark theme");
 
         notificationsBtn = new Button(VaadinIcon.BELL.create(),
                 e -> UI.getCurrent().navigate(NotificationsView.class));
@@ -67,13 +76,29 @@ public class MainLayout extends AppLayout implements AfterNavigationObserver {
         logout.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
 
         addToDrawer(brand, buildNav(user));
-        addToNavbar(new DrawerToggle(), who, notificationsBtn, logout);
+        addToNavbar(new DrawerToggle(), spacer, userPill, themeToggle, notificationsBtn, logout);
         refreshNotificationBadge();
+    }
+
+    private Div buildUserPill(AppUser user) {
+        if (user == null) {
+            return new Div();
+        }
+        Span avatar = new Span(ViewHelper.initials(user.getFullName()));
+        avatar.addClassName("user-avatar");
+
+        Span name = new Span(user.getFullName());
+        name.addClassName("user-name-label");
+
+        Div pill = new Div(avatar, name, ViewHelper.roleBadge(user.getRole()));
+        pill.addClassName("user-pill");
+        return pill;
     }
 
     @Override
     protected void onAttach(AttachEvent attachEvent) {
         super.onAttach(attachEvent);
+        ViewHelper.applySavedTheme(attachEvent.getUI());
         if (broadcaster != null && currentUserId != null) {
             unregisterPush = broadcaster.register(currentUserId, attachEvent.getUI(), payload -> {
                 refreshNotificationBadge();

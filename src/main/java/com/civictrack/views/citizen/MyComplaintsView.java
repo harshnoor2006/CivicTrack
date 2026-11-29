@@ -13,7 +13,9 @@ import com.civictrack.views.components.ViewHelper;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.grid.Grid;
+import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H2;
+import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.textfield.TextField;
@@ -52,9 +54,20 @@ public class MyComplaintsView extends VerticalLayout {
         grid.addColumn(c -> ViewHelper.dateTime(c.getCreatedAt())).setHeader("Submitted").setAutoWidth(true);
         grid.addComponentColumn(this::actions).setHeader("Actions").setAutoWidth(true).setFlexGrow(0);
         grid.addItemDoubleClickListener(e -> openDetails(e.getItem()));
-        grid.setEmptyStateText("You have not submitted any complaints yet.");
+        grid.setPartNameGenerator(c -> c.isOverdue() ? "overdue-row" : null);
+        grid.setEmptyStateComponent(ViewHelper.emptyState(
+                VaadinIcon.CLIPBOARD_TEXT,
+                "No complaints submitted yet",
+                "Use 'Submit complaint' in the menu to report a civic issue."));
+        grid.setSizeFull();
 
-        add(new H2("My complaints"), new HorizontalLayout(codeField, track), grid);
+        HorizontalLayout toolbar = new HorizontalLayout(codeField, track);
+        toolbar.setPadding(false);
+        toolbar.addClassName("toolbar-row");
+
+        Div card = new Div(toolbar, grid);
+        card.addClassNames("section-card", "grid-card");
+        add(new H2("My complaints"), card);
         refresh();
     }
 

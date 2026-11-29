@@ -7,6 +7,7 @@ import com.civictrack.views.components.ViewHelper;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.formlayout.FormLayout;
+import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H2;
 import com.vaadin.flow.component.html.Paragraph;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
@@ -78,9 +79,11 @@ public class ChangePasswordView extends VerticalLayout {
         });
         save.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
 
-        add(new H2("Change password"),
-                new Paragraph("Enter your current password and choose a new one."),
-                form,
-                save);
+        Paragraph subtitle = new Paragraph("Enter your current password and choose a new strong password.");
+        subtitle.addClassName("page-subtitle");
+
+        Div card = new Div(subtitle, form, save);
+        card.addClassName("form-card");
+        add(new H2("Change password"), card);
     }
 }

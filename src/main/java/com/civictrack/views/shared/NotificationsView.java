@@ -11,6 +11,7 @@ import com.civictrack.views.components.ViewHelper;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.grid.Grid;
+import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H2;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.VaadinIcon;
@@ -52,9 +53,14 @@ public class NotificationsView extends VerticalLayout {
                 .setHeader("Tracking ID").setAutoWidth(true);
         grid.addColumn(n -> ViewHelper.dateTime(n.getCreatedAt())).setHeader("Time").setAutoWidth(true);
         grid.addComponentColumn(this::actions).setHeader("Actions").setAutoWidth(true).setFlexGrow(0);
-        grid.setEmptyStateText("You have no notifications yet.");
+        grid.setEmptyStateComponent(ViewHelper.emptyState(
+                VaadinIcon.BELL, "All caught up", "You have no notifications yet."));
+        grid.setSizeFull();
 
-        add(new H2("Notifications"), toolbar, grid);
+        toolbar.addClassName("toolbar-row");
+        Div card = new Div(toolbar, grid);
+        card.addClassNames("section-card", "grid-card");
+        add(new H2("Notifications"), card);
         refresh();
     }
 

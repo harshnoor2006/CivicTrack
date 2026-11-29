@@ -15,6 +15,7 @@ import com.vaadin.flow.component.confirmdialog.ConfirmDialog;
 import com.vaadin.flow.component.dialog.Dialog;
 import com.vaadin.flow.component.formlayout.FormLayout;
 import com.vaadin.flow.component.grid.Grid;
+import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H2;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
@@ -64,8 +65,14 @@ public class AdminUsersView extends VerticalLayout {
 
         Button refreshBtn = new Button("Refresh", VaadinIcon.REFRESH.create(), e -> refresh());
 
+        HorizontalLayout toolbar = new HorizontalLayout(search, roleFilter, newUser, refreshBtn);
+        toolbar.setPadding(false);
+        toolbar.addClassName("toolbar-row");
+
         configureGrid();
-        add(new H2("User management"), new HorizontalLayout(search, roleFilter, newUser, refreshBtn), grid);
+        Div card = new Div(toolbar, grid);
+        card.addClassNames("section-card", "grid-card");
+        add(new H2("User management"), card);
         refresh();
     }
 
@@ -76,7 +83,9 @@ public class AdminUsersView extends VerticalLayout {
         grid.addComponentColumn(u -> ViewHelper.enabledBadge(u.isEnabled())).setHeader("Status").setAutoWidth(true);
         grid.addColumn(u -> ViewHelper.dateTime(u.getCreatedAt())).setHeader("Created").setAutoWidth(true);
         grid.addComponentColumn(this::actions).setHeader("Actions").setAutoWidth(true).setFlexGrow(0);
-        grid.setEmptyStateText("No users match your filters.");
+        grid.setEmptyStateComponent(ViewHelper.emptyState(
+                VaadinIcon.USERS, "No users found", "Adjust your search query or role filter."));
+        grid.setSizeFull();
         grid.setPageSize(25);
         grid.setItems(
                 query -> {

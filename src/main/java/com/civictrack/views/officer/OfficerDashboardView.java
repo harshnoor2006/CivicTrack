@@ -18,6 +18,7 @@ import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H2;
 import com.vaadin.flow.component.html.Paragraph;
+import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.textfield.TextArea;
@@ -54,9 +55,16 @@ public class OfficerDashboardView extends VerticalLayout {
         grid.addColumn(c -> ViewHelper.dateTime(c.getUpdatedAt())).setHeader("Updated").setAutoWidth(true);
         grid.addComponentColumn(this::actions).setHeader("Actions").setAutoWidth(true).setFlexGrow(0);
         grid.addItemDoubleClickListener(e -> openDetails(e.getItem()));
-        grid.setEmptyStateText("No complaints have been assigned to you yet.");
+        grid.setPartNameGenerator(c -> c.isOverdue() ? "overdue-row" : null);
+        grid.setEmptyStateComponent(ViewHelper.emptyState(
+                VaadinIcon.CLIPBOARD_CHECK,
+                "No complaints assigned yet",
+                "When an administrator assigns a civic issue to you, it will appear here."));
+        grid.setSizeFull();
 
-        add(new H2("My assigned complaints"), stats, grid);
+        Div card = new Div(grid);
+        card.addClassNames("section-card", "grid-card");
+        add(new H2("My assigned complaints"), stats, card);
         refresh();
     }
 
@@ -86,11 +94,11 @@ public class OfficerDashboardView extends VerticalLayout {
             long overdue = mine.stream().filter(Complaint::isOverdue).count();
             stats.removeAll();
             stats.add(
-                    ViewHelper.statCard("Assigned to me", mine.size(), "stat-total"),
-                    ViewHelper.statCard("To start", count(mine, ComplaintStatus.ASSIGNED), "stat-reported"),
-                    ViewHelper.statCard("In progress", count(mine, ComplaintStatus.IN_PROGRESS), "stat-progress"),
-                    ViewHelper.statCard("Resolved", count(mine, ComplaintStatus.RESOLVED), "stat-resolved"),
-                    ViewHelper.statCard("Overdue SLA", overdue, "stat-overdue"));
+                    ViewHelper.statCard("Assigned to me", mine.size(), "stat-total", VaadinIcon.TASKS),
+                    ViewHelper.statCard("To start", count(mine, ComplaintStatus.ASSIGNED), "stat-reported", VaadinIcon.CLOCK),
+                    ViewHelper.statCard("In progress", count(mine, ComplaintStatus.IN_PROGRESS), "stat-progress", VaadinIcon.TOOLS),
+                    ViewHelper.statCard("Resolved", count(mine, ComplaintStatus.RESOLVED), "stat-resolved", VaadinIcon.CHECK_CIRCLE),
+                    ViewHelper.statCard("Overdue SLA", overdue, "stat-overdue", VaadinIcon.WARNING));
         } catch (AccessDeniedException ex) {
             ViewHelper.error(ex.getMessage());
         }

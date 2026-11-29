@@ -1,10 +1,11 @@
 package com.civictrack.views.shared;
 
-import com.vaadin.flow.component.html.H1;
+import com.civictrack.views.components.ViewHelper;
+import com.vaadin.flow.component.AttachEvent;
+import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.Paragraph;
 import com.vaadin.flow.component.login.LoginForm;
 import com.vaadin.flow.component.login.LoginI18n;
-import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.router.BeforeEnterEvent;
 import com.vaadin.flow.router.BeforeEnterObserver;
@@ -21,13 +22,13 @@ public class LoginView extends VerticalLayout implements BeforeEnterObserver {
     private final LoginForm login = new LoginForm();
 
     public LoginView() {
+        setPadding(false);
+        setSpacing(false);
         setSizeFull();
-        setAlignItems(FlexComponent.Alignment.CENTER);
-        setJustifyContentMode(FlexComponent.JustifyContentMode.CENTER);
 
         LoginI18n i18n = new LoginI18n();
         LoginI18n.Form form = new LoginI18n.Form();
-        form.setTitle("Sign in");
+        form.setTitle("Welcome back");
         form.setUsername("Email");
         form.setPassword("Password");
         form.setSubmit("Sign in");
@@ -41,10 +42,22 @@ public class LoginView extends VerticalLayout implements BeforeEnterObserver {
         login.setAction("login");
         login.setForgotPasswordButtonVisible(false);
 
-        H1 brand = new H1("CivicTrack");
-        brand.addClassName("brand");
-        add(brand, new Paragraph("Report public issues and track their resolution."), login,
-                new RouterLink("New citizen? Create an account", RegisterView.class));
+        Paragraph subtitle = new Paragraph("Sign in with your citizen, officer, or administrator account.");
+        subtitle.addClassName("page-subtitle");
+
+        Div footer = new Div(new RouterLink("New citizen? Create an account", RegisterView.class));
+        footer.addClassName("auth-card-footer");
+
+        Div card = new Div(subtitle, login, footer);
+        card.addClassName("auth-card");
+
+        add(ViewHelper.authSplitContainer(card));
+    }
+
+    @Override
+    protected void onAttach(AttachEvent attachEvent) {
+        super.onAttach(attachEvent);
+        ViewHelper.applySavedTheme(attachEvent.getUI());
     }
 
     @Override

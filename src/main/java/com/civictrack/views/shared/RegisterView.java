@@ -4,12 +4,14 @@ import com.civictrack.service.ComplaintServiceException;
 import com.civictrack.service.UserService;
 import com.civictrack.service.ValidationUtils;
 import com.civictrack.views.components.ViewHelper;
+import com.vaadin.flow.component.AttachEvent;
 import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.formlayout.FormLayout;
+import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H2;
-import com.vaadin.flow.component.orderedlayout.FlexComponent;
+import com.vaadin.flow.component.html.Paragraph;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.textfield.EmailField;
 import com.vaadin.flow.component.textfield.PasswordField;
@@ -25,8 +27,8 @@ import com.vaadin.flow.server.auth.AnonymousAllowed;
 public class RegisterView extends VerticalLayout {
 
     public RegisterView(UserService userService) {
-        setAlignItems(FlexComponent.Alignment.CENTER);
-        setJustifyContentMode(FlexComponent.JustifyContentMode.CENTER);
+        setPadding(false);
+        setSpacing(false);
         setSizeFull();
 
         TextField name = new TextField("Full name");
@@ -47,6 +49,7 @@ public class RegisterView extends VerticalLayout {
 
         Button create = new Button("Create account");
         create.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
+        create.setWidthFull();
         create.addClickListener(e -> {
             if (!validate(name, email, password, confirm)) {
                 return;
@@ -61,9 +64,24 @@ public class RegisterView extends VerticalLayout {
         });
 
         FormLayout form = new FormLayout(name, email, password, confirm);
-        form.setMaxWidth("420px");
         form.setResponsiveSteps(new FormLayout.ResponsiveStep("0", 1));
-        add(new H2("Create a citizen account"), form, create, new RouterLink("Back to sign in", LoginView.class));
+
+        Paragraph subtitle = new Paragraph("Register to report local civic issues and receive live resolution updates.");
+        subtitle.addClassName("page-subtitle");
+
+        Div footer = new Div(new RouterLink("Already have an account? Sign in", LoginView.class));
+        footer.addClassName("auth-card-footer");
+
+        Div card = new Div(new H2("Create a citizen account"), subtitle, form, create, footer);
+        card.addClassName("auth-card");
+
+        add(ViewHelper.authSplitContainer(card));
+    }
+
+    @Override
+    protected void onAttach(AttachEvent attachEvent) {
+        super.onAttach(attachEvent);
+        ViewHelper.applySavedTheme(attachEvent.getUI());
     }
 
     private boolean validate(TextField name, EmailField email, PasswordField password, PasswordField confirm) {
