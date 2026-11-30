@@ -223,6 +223,12 @@ class CivicTrackIntegrationTest {
         List<OfficerWorkloadDto> workloads = complaintService.getOfficerWorkloads();
         assertTrue(workloads.size() >= 2);
 
+        AdminDashboardSnapshot snapshot = complaintService.getAdminDashboardSnapshot();
+        assertTrue(snapshot.stats().total() >= 9);
+        assertEquals(5, snapshot.recent().size());
+        assertNotNull(snapshot.recent().get(0).getCitizen().getFullName());
+        assertTrue(snapshot.workloads().size() >= 2);
+
         String csv = complaintService.exportComplaintsCsv(null, null, null);
         assertTrue(csv.startsWith("Tracking ID,Title,"));
         assertTrue(csv.contains("CT-DM1001"));

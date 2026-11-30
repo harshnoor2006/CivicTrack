@@ -77,7 +77,6 @@ public class MainLayout extends AppLayout implements AfterNavigationObserver {
 
         addToDrawer(brand, buildNav(user));
         addToNavbar(new DrawerToggle(), spacer, userPill, themeToggle, notificationsBtn, logout);
-        refreshNotificationBadge();
     }
 
     private Div buildUserPill(AppUser user) {
@@ -129,7 +128,9 @@ public class MainLayout extends AppLayout implements AfterNavigationObserver {
     }
 
     public void refreshNotificationBadge() {
-        long unread = notificationService.getUnreadCount();
+        long unread = currentUserId != null
+                ? notificationService.getUnreadCountForUser(currentUserId)
+                : notificationService.getUnreadCount();
         if (unread > 0) {
             notificationsBtn.setText(unread + " new");
             notificationsBtn.addThemeVariants(ButtonVariant.LUMO_PRIMARY);

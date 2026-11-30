@@ -122,6 +122,12 @@ public class NotificationService {
                 .orElse(0L);
     }
 
+    /** Fast unread notification count when caller already resolved the user id. */
+    @Transactional(readOnly = true)
+    public long getUnreadCountForUser(Long userId) {
+        return userId == null ? 0L : notifications.countByRecipientIdAndReadFalse(userId);
+    }
+
     @Transactional
     public void markAsRead(Long notificationId) {
         AppUser user = currentUser.requireCurrent();

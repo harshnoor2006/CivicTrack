@@ -116,6 +116,14 @@ class NotificationServiceTest {
         verify(liveBroadcaster).notifyUser(eq(admin.getId()), contains("SLA overdue"), anyString());
     }
 
+    @Test
+    void unreadCountForUserSkipsUserLookup() {
+        when(notifications.countByRecipientIdAndReadFalse(3L)).thenReturn(5L);
+        assertEquals(5L, service.getUnreadCountForUser(3L));
+        assertEquals(0L, service.getUnreadCountForUser(null));
+        verify(currentUser, never()).findCurrent();
+    }
+
     private AppUser user(Long id, String role, String name) {
         AppUser u = new AppUser();
         u.setId(id);

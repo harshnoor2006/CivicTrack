@@ -5,7 +5,7 @@ WORKDIR $HOME
 COPY . $HOME
 
 # Ensure Linux executable permission on mvnw when pushed from Windows
-RUN chmod +x mvnw && ./mvnw -B clean package -DskipTests
+RUN chmod +x mvnw && ./mvnw -B clean package -DskipTests -Dvaadin.productionMode=true
 
 # Extract Spring Boot layers for smaller, faster container images
 RUN cp target/*.jar application.jar && \

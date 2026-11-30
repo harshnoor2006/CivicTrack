@@ -3,6 +3,7 @@ package com.civictrack.views.admin;
 import com.civictrack.domain.Complaint;
 import com.civictrack.domain.ComplaintCategory;
 import com.civictrack.domain.UserRoles;
+import com.civictrack.service.AdminDashboardSnapshot;
 import com.civictrack.service.ComplaintService;
 import com.civictrack.service.ComplaintServiceException;
 import com.civictrack.service.DashboardStatsDto;
@@ -36,7 +37,8 @@ import java.util.Locale;
 public class AdminDashboardView extends VerticalLayout {
 
     public AdminDashboardView(ComplaintService service, PhotoStorageService photoStorage) {
-        DashboardStatsDto s = service.getDashboardStats();
+        AdminDashboardSnapshot snap = service.getAdminDashboardSnapshot();
+        DashboardStatsDto s = snap.stats();
 
         // ── Welcome banner & quick actions ────────────────────────────────────
         Paragraph subtitle = new Paragraph("Monitor civic volume, SLA compliance, and officer workload at a glance.");
@@ -73,7 +75,7 @@ public class AdminDashboardView extends VerticalLayout {
         // ── Two-column analytics: Resolution pipeline & Officer workload ──────
         Div analyticsRow = new Div(
                 buildPipelineCard(s),
-                buildOfficerWorkloadCard(service.getOfficerWorkloads()));
+                buildOfficerWorkloadCard(snap.workloads()));
         analyticsRow.addClassName("dashboard-two-col");
 
         // ── Visual category breakdown with proportional bars ──────────────────
@@ -91,7 +93,7 @@ public class AdminDashboardView extends VerticalLayout {
         recent.setPartNameGenerator(c -> c.isOverdue() ? "overdue-row" : null);
         recent.setEmptyStateComponent(ViewHelper.emptyState(
                 VaadinIcon.INBOX, "No complaints submitted yet", "New citizen reports will appear here."));
-        recent.setItems(service.getRecentComplaints());
+        recent.setItems(snap.recent());
         recent.setAllRowsVisible(true);
         recent.addItemDoubleClickListener(e -> {
             Complaint c = e.getItem();

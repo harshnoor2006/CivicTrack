@@ -18,7 +18,6 @@ import org.springframework.security.access.AccessDeniedException;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
-import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
@@ -268,12 +267,13 @@ class ComplaintServiceTest {
 
         when(users.findByRoleAndEnabledTrue(UserRoles.OFFICER))
                 .thenReturn(List.of(officerA, officerB));
-        Set<ComplaintStatus> active = Set.of(ComplaintStatus.ASSIGNED, ComplaintStatus.IN_PROGRESS);
-        Set<ComplaintStatus> completed = Set.of(ComplaintStatus.RESOLVED, ComplaintStatus.CLOSED);
-        when(complaints.countByAssignedOfficerIdAndStatusIn(22L, active)).thenReturn(1L);
-        when(complaints.countByAssignedOfficerIdAndStatusIn(22L, completed)).thenReturn(4L);
-        when(complaints.countByAssignedOfficerIdAndStatusIn(21L, active)).thenReturn(3L);
-        when(complaints.countByAssignedOfficerIdAndStatusIn(21L, completed)).thenReturn(2L);
+        when(complaints.countGroupedByOfficerAndStatus()).thenReturn(List.of(
+                new Object[]{22L, ComplaintStatus.ASSIGNED, 1L},
+                new Object[]{22L, ComplaintStatus.RESOLVED, 3L},
+                new Object[]{22L, ComplaintStatus.CLOSED, 1L},
+                new Object[]{21L, ComplaintStatus.IN_PROGRESS, 3L},
+                new Object[]{21L, ComplaintStatus.RESOLVED, 2L}
+        ));
 
         List<OfficerWorkloadDto> result = service.getOfficerWorkloads();
         assertEquals(2, result.size());
@@ -281,6 +281,40 @@ class ComplaintServiceTest {
         assertEquals(3L, result.get(0).activeCount());
         assertEquals(2L, result.get(0).resolvedCount());
         assertEquals("Officer Alpha", result.get(1).fullName());
+        assertEquals(1L, result.get(1).activeCount());
+        assertEquals(4L, result.get(1).resolvedCount());
+    }
+
+    @Test
+    void getAdminDashboardSnapshotAggregatesGroupedCounts() {
+        asAdmin();
+        when(complaints.countGroupedByCategory()).thenReturn(List.of(
+                new Object[]{ComplaintCategory.ROADS, 4L},
+                new Object[]{ComplaintCategory.WATER_SUPPLY, 2L}
+        ));
+        when(complaints.countGroupedByStatus()).thenReturn(List.of(
+                new Object[]{ComplaintStatus.REPORTED, 2L},
+                new Object[]{ComplaintStatus.ASSIGNED, 1L},
+                new Object[]{ComplaintStatus.IN_PROGRESS, 1L},
+                new Object[]{ComplaintStatus.RESOLVED, 1L},
+                new Object[]{ComplaintStatus.CLOSED, 1L}
+        ));
+        when(complaints.countByStatusInAndDueAtBefore(any(), any())).thenReturn(1L);
+        when(users.findByRoleAndEnabledTrue(UserRoles.OFFICER)).thenReturn(List.of(officer));
+        when(complaints.countGroupedByOfficerAndStatus()).thenReturn(List.of());
+        Complaint recent = complaint(ComplaintStatus.REPORTED);
+        when(complaints.findTop5ByOrderByCreatedAtDesc()).thenReturn(List.of(recent));
+
+        AdminDashboardSnapshot snap = service.getAdminDashboardSnapshot();
+        assertEquals(6L, snap.stats().total());
+        assertEquals(2L, snap.stats().reported());
+        assertEquals(2L, snap.stats().inProgress());
+        assertEquals(2L, snap.stats().resolved());
+        assertEquals(1L, snap.stats().overdue());
+        assertEquals(4L, snap.stats().byCategory().get(ComplaintCategory.ROADS));
+        assertEquals(0L, snap.stats().byCategory().get(ComplaintCategory.ELECTRICITY));
+        assertEquals(1, snap.workloads().size());
+        assertEquals(1, snap.recent().size());
     }
 
     @Test

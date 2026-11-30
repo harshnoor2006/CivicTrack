@@ -21,6 +21,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.util.Comparator;
 import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -178,19 +179,54 @@ public class ComplaintService {
     @Transactional(readOnly = true)
     public DashboardStatsDto getDashboardStats() {
         currentUser.requireRole(UserRoles.ADMIN);
+        return buildDashboardStats();
+    }
+
+    /** Combined admin dashboard payload fetched in a single auth check and transaction. */
+    @Transactional(readOnly = true)
+    public AdminDashboardSnapshot getAdminDashboardSnapshot() {
+        currentUser.requireRole(UserRoles.ADMIN);
+        return new AdminDashboardSnapshot(
+                buildDashboardStats(),
+                buildOfficerWorkloads(),
+                complaints.findTop5ByOrderByCreatedAtDesc());
+    }
+
+    private DashboardStatsDto buildDashboardStats() {
         Map<ComplaintCategory, Long> byCategory = new EnumMap<>(ComplaintCategory.class);
         for (ComplaintCategory cat : ComplaintCategory.values()) {
-            byCategory.put(cat, complaints.countByCategory(cat));
+            byCategory.put(cat, 0L);
         }
+        for (Object[] row : complaints.countGroupedByCategory()) {
+            ComplaintCategory cat = (ComplaintCategory) row[0];
+            long count = ((Number) row[1]).longValue();
+            if (cat != null) {
+                byCategory.put(cat, count);
+            }
+        }
+
+        Map<ComplaintStatus, Long> byStatus = new EnumMap<>(ComplaintStatus.class);
+        long total = 0L;
+        for (Object[] row : complaints.countGroupedByStatus()) {
+            ComplaintStatus status = (ComplaintStatus) row[0];
+            long count = ((Number) row[1]).longValue();
+            if (status != null) {
+                byStatus.put(status, count);
+                total += count;
+            }
+        }
+
         long overdue = complaints.countByStatusInAndDueAtBefore(
                 SlaMonitorService.ACTIVE_SLA_STATUSES, LocalDateTime.now());
         return new DashboardStatsDto(
-                complaints.count(),
-                complaints.countByStatus(ComplaintStatus.REPORTED),
-                complaints.countByStatus(ComplaintStatus.UNDER_REVIEW),
-                complaints.countByStatusIn(Set.of(ComplaintStatus.ASSIGNED, ComplaintStatus.IN_PROGRESS)),
-                complaints.countByStatusIn(Set.of(ComplaintStatus.RESOLVED, ComplaintStatus.CLOSED)),
-                complaints.countByStatus(ComplaintStatus.REOPENED),
+                total,
+                byStatus.getOrDefault(ComplaintStatus.REPORTED, 0L),
+                byStatus.getOrDefault(ComplaintStatus.UNDER_REVIEW, 0L),
+                byStatus.getOrDefault(ComplaintStatus.ASSIGNED, 0L)
+                        + byStatus.getOrDefault(ComplaintStatus.IN_PROGRESS, 0L),
+                byStatus.getOrDefault(ComplaintStatus.RESOLVED, 0L)
+                        + byStatus.getOrDefault(ComplaintStatus.CLOSED, 0L),
+                byStatus.getOrDefault(ComplaintStatus.REOPENED, 0L),
                 overdue,
                 byCategory);
     }
@@ -273,15 +309,30 @@ public class ComplaintService {
     @Transactional(readOnly = true)
     public List<OfficerWorkloadDto> getOfficerWorkloads() {
         currentUser.requireRole(UserRoles.ADMIN);
-        Set<ComplaintStatus> active = Set.of(ComplaintStatus.ASSIGNED, ComplaintStatus.IN_PROGRESS);
-        Set<ComplaintStatus> completed = Set.of(ComplaintStatus.RESOLVED, ComplaintStatus.CLOSED);
+        return buildOfficerWorkloads();
+    }
+
+    private List<OfficerWorkloadDto> buildOfficerWorkloads() {
+        Map<Long, long[]> countsByOfficer = new HashMap<>();
+        for (Object[] row : complaints.countGroupedByOfficerAndStatus()) {
+            Long officerId = (Long) row[0];
+            ComplaintStatus status = (ComplaintStatus) row[1];
+            long count = ((Number) row[2]).longValue();
+            if (officerId == null || status == null) {
+                continue;
+            }
+            long[] counts = countsByOfficer.computeIfAbsent(officerId, k -> new long[2]);
+            if (status == ComplaintStatus.ASSIGNED || status == ComplaintStatus.IN_PROGRESS) {
+                counts[0] += count;
+            } else if (status == ComplaintStatus.RESOLVED || status == ComplaintStatus.CLOSED) {
+                counts[1] += count;
+            }
+        }
         return getActiveOfficers().stream()
-                .map(o -> new OfficerWorkloadDto(
-                        o.getId(),
-                        o.getFullName(),
-                        o.getEmail(),
-                        complaints.countByAssignedOfficerIdAndStatusIn(o.getId(), active),
-                        complaints.countByAssignedOfficerIdAndStatusIn(o.getId(), completed)))
+                .map(o -> {
+                    long[] counts = countsByOfficer.getOrDefault(o.getId(), new long[]{0L, 0L});
+                    return new OfficerWorkloadDto(o.getId(), o.getFullName(), o.getEmail(), counts[0], counts[1]);
+                })
                 .sorted(Comparator.comparingLong(OfficerWorkloadDto::activeCount).reversed()
                         .thenComparing(OfficerWorkloadDto::fullName, String.CASE_INSENSITIVE_ORDER))
                 .toList();
